@@ -30,10 +30,26 @@ services:
         value: "720"
       - key: Cors__AllowedOrigins
         value: https://axpense-web.onrender.com
-      - key: ConnectionStrings__DefaultConnection
+      - key: DB_HOST
         fromDatabase:
           name: axpense-db
-          property: connectionString
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: axpense-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: axpense-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: axpense-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: axpense-db
+          property: password
 
   - type: web
     runtime: static
