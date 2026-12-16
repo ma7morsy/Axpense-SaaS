@@ -1,0 +1,53 @@
+databases:
+  - name: axpense-db
+    databaseName: axpense
+    user: axpense
+    plan: free
+    region: frankfurt
+
+services:
+  - type: web
+    name: axpense-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./src/Axpense.Api/Dockerfile
+    dockerContext: .
+    healthCheckPath: /ready
+    autoDeploy: true
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: ASPNETCORE_URLS
+        value: http://+:8080
+      - key: Jwt__Key
+        generateValue: true
+      - key: Jwt__Issuer
+        value: Axpense.Api
+      - key: Jwt__Audience
+        value: Axpense.Client
+      - key: Jwt__DurationInMinutes
+        value: "720"
+      - key: Cors__AllowedOrigins
+        value: https://axpense-web.onrender.com
+      - key: ConnectionStrings__DefaultConnection
+        fromDatabase:
+          name: axpense-db
+          property: connectionString
+
+  - type: web
+    runtime: static
+    name: axpense-web
+    plan: free
+    region: frankfurt
+    rootDir: src/Axpense.Web
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    autoDeploy: true
+    envVars:
+      - key: VITE_API_BASE_URL
+        value: https://axpense-api.onrender.com
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
