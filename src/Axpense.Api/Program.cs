@@ -30,6 +30,19 @@ builder.Services.AddControllers()
     });
 builder.Services.AddProblemDetails();
 builder.Services.AddResponseCompression();
+
+// Render serves the React frontend and API from separate origins.
+// Set Cors:AllowedOrigins to the exact frontend origin in the hosting environment.
+var allowedOrigins = builder.Configuration["Cors:AllowedOrigins"]?
+    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) ?? [];
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(policy =>
+    {
+        if (allowedOrigins.Length > 0)
+            policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod();
+    });
+});
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -102,6 +115,7 @@ app.UseForwardedHeaders(forwardedHeaderOptions);
 
 app.UseExceptionHandler();
 app.UseResponseCompression();
+app.UseCors();
 app.UseRateLimiter();
 
 using (var scope = app.Services.CreateScope())
