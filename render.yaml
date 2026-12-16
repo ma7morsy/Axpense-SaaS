@@ -55,7 +55,6 @@ services:
     runtime: static
     name: axpense-web
     plan: free
-    region: frankfurt
     rootDir: src/Axpense.Web
     buildCommand: npm ci && npm run build
     staticPublishPath: dist
