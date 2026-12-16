@@ -17,6 +17,27 @@ using Microsoft.AspNetCore.HttpOverrides;
 AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Render exposes database connection details as separate environment variables.
+// Build a Npgsql-compatible ADO.NET connection string rather than relying on a provider URL.
+var dbHost = builder.Configuration["DB_HOST"];
+if (!string.IsNullOrWhiteSpace(dbHost))
+{
+    var dbPort = builder.Configuration["DB_PORT"] ?? "5432";
+    var dbName = builder.Configuration["DB_NAME"] ?? "axpense";
+    var dbUser = builder.Configuration["DB_USER"] ?? "axpense";
+    var dbPassword = builder.Configuration["DB_PASSWORD"] ?? "";
+    var connectionString = new Npgsql.NpgsqlConnectionStringBuilder
+    {
+        Host = dbHost,
+        Port = int.TryParse(dbPort, out var port) ? port : 5432,
+        Database = dbName,
+        Username = dbUser,
+        Password = dbPassword,
+        SslMode = Npgsql.SslMode.Require
+    }.ConnectionString;
+    builder.Configuration["ConnectionStrings:DefaultConnection"] = connectionString;
+}
 builder.Services.AddControllers()
     .AddJsonOptions(o =>
     {
@@ -30,6 +51,22 @@ builder.Services.AddControllers()
     });
 builder.Services.AddProblemDetails();
 builder.Services.AddResponseCompression();
+
+// Render serves the React frontend and API from separate origins.
+// Set Cors:AllowedOrigins to the exact frontend origin in the hosting environment.
+var allowedOrigins = builder.Configuration["Cors:AllowedOrigins"]?
+    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+    ?? (builder.Environment.IsDevelopment()
+        ? new[] { "http://localhost:5173" }
+        : Array.Empty<string>());
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(policy =>
+    {
+        if (allowedOrigins.Length > 0)
+            policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod();
+    });
+});
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -102,6 +139,7 @@ app.UseForwardedHeaders(forwardedHeaderOptions);
 
 app.UseExceptionHandler();
 app.UseResponseCompression();
+app.UseCors();
 app.UseRateLimiter();
 
 using (var scope = app.Services.CreateScope())
