@@ -29,7 +29,7 @@ services:
       - key: Jwt__DurationInMinutes
         value: "720"
       - key: Cors__AllowedOrigins
-        value: https://axpense-web.onrender.com
+        value: https://axpense-web-ufvo.onrender.com
       - key: DB_HOST
         fromDatabase:
           name: axpense-db
@@ -60,7 +60,7 @@ services:
     autoDeploy: true
     envVars:
       - key: VITE_API_BASE_URL
-        value: https://axpense-api.onrender.com
+        value: https://axpense-api-ufvo.onrender.com
     routes:
       - type: rewrite
         source: /*
